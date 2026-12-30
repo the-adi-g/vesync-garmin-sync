@@ -124,6 +124,29 @@ def cmd_login(args: argparse.Namespace) -> None:
     print("\nNext: uv run vesync-garmin sync --dry-run")
 
 
+def cmd_setup(_: argparse.Namespace) -> None:
+    """Everything in one go, for people who opened Install.command."""
+    if sys.platform != "darwin":
+        sys.exit("setup needs macOS. The README has the steps for Linux.")
+    if schedule.PLIST.exists():
+        print("The daily sync is already on.")
+        if input("Press Return to set it up again, or type off to stop it: ").strip():
+            schedule.uninstall()
+            print("Daily sync turned off.")
+            return
+    print("Nothing shows while you type a password. That's normal.\n")
+    login_vesync(load_config())
+    login_garmin()
+    print()
+    cmd_sync(parser().parse_args(["sync", "--dry-run"]))
+    question = "\nSend new weigh-ins to Garmin now, and every day at 09:00? [Y/n] "
+    if input(question).strip().lower() not in ("", "y", "yes"):
+        sys.exit("Nothing was sent. Open Install.command again if you change your mind.")
+    cmd_sync(parser().parse_args(["sync"]))
+    cmd_install(parser().parse_args(["install"]))
+    print("\nAll done. You can close this window.")
+
+
 def login_vesync(config: dict) -> None:
     print("VeSync")
     email = os.getenv("VESYNC_EMAIL") or input("  Email: ").strip()
@@ -261,9 +284,9 @@ def run_scheduled(args: argparse.Namespace) -> None:
 
 def explain(e: Exception) -> str:
     if isinstance(e, GarminConnectAuthenticationError):
-        return f"Garmin: {e}. Run: uv run vesync-garmin login --only garmin"
+        return f"Garmin: {e}. Open Install.command to log in again."
     if isinstance(e, VeSyncLoginError):
-        return f"VeSync: {e}. Run: uv run vesync-garmin login --only vesync"
+        return f"VeSync: {e}. Open Install.command to log in again."
     if isinstance(e, GarminConnectConsentRequiredError):
         return (
             "Garmin needs your consent for uploads. In Garmin Connect, turn on "
@@ -295,6 +318,9 @@ def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="vesync-garmin", description="Copy VeSync scale weigh-ins to Garmin Connect.")
     p.add_argument("-v", "--verbose", action="store_true", help="show each request")
     sub = p.add_subparsers(required=True)
+
+    setup = sub.add_parser("setup", help="log in, sync and repeat daily (Mac)")
+    setup.set_defaults(run=cmd_setup)
 
     login = sub.add_parser("login", help="log in to VeSync and Garmin")
     login.add_argument("--only", choices=("vesync", "garmin"))

@@ -167,7 +167,7 @@ def test_failed_scheduled_sync_notifies(monkeypatch):
     args = cli.parser().parse_args(["sync", "--scheduled"])
     with pytest.raises(cli.VeSyncLoginError):
         cli.run_scheduled(args)
-    assert messages == ["VeSync: Not logged in to VeSync. Run: uv run vesync-garmin login --only vesync"]
+    assert messages == ["VeSync: Not logged in to VeSync. Open Install.command to log in again."]
 
 
 def test_env_file_is_read_literally_and_does_not_override(tmp_path, monkeypatch):
@@ -188,3 +188,43 @@ def test_env_file_others_can_read_is_refused(tmp_path):
     env.chmod(0o644)
     with pytest.raises(SystemExit, match="chmod 600"):
         cli.load_env(env)
+
+
+@pytest.fixture
+def setup(tmp_path, monkeypatch):
+    """Run `setup` with typed answers. Returns what it did, in order."""
+    done = []
+    monkeypatch.setattr(cli.sys, "platform", "darwin")
+    monkeypatch.setattr(schedule, "PLIST", tmp_path / "job.plist")
+    monkeypatch.setattr(schedule, "uninstall", lambda: done.append("off"))
+    monkeypatch.setattr(cli, "load_config", dict)
+    monkeypatch.setattr(cli, "login_vesync", lambda _: done.append("vesync"))
+    monkeypatch.setattr(cli, "login_garmin", lambda: done.append("garmin"))
+    monkeypatch.setattr(
+        cli, "cmd_sync", lambda a: done.append("preview" if a.dry_run else "sync")
+    )
+    monkeypatch.setattr(cli, "cmd_install", lambda a: done.append(f"{a.at:%H:%M}"))
+
+    def run(*answers):
+        typed = iter(answers)
+        monkeypatch.setattr("builtins.input", lambda _: next(typed))
+        try:
+            cli.cmd_setup(None)
+        except SystemExit:
+            done.append("stopped")
+        return done
+
+    return run
+
+
+def test_setup_does_everything(setup):
+    assert setup("") == ["vesync", "garmin", "preview", "sync", "09:00"]
+
+
+def test_setup_sends_nothing_without_a_yes(setup):
+    assert setup("n") == ["vesync", "garmin", "preview", "stopped"]
+
+
+def test_setup_can_turn_the_sync_off(setup):
+    schedule.PLIST.touch()
+    assert setup("off") == ["off"]

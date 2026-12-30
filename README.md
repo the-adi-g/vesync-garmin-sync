@@ -5,11 +5,35 @@
 
 **Automatically sync weight and body composition from a VeSync / Etekcity smart scale to Garmin Connect, every day.**
 
-Garmin Connect doesn't import weight from VeSync or Apple Health. This free, open source
-tool copies your weigh-ins across from your Mac or a Linux machine. No phone, paid app or
-third-party server is involved.
+I can't believe Garmin doesn't allow this. Garmin Connect won't import weight from VeSync
+or Apple Health, so I built this. It's free and open source, and copies your weigh-ins
+across from your Mac or a Linux machine. No phone, paid app or third-party server is
+involved.
 
-## Setup
+**Please suggest changes to improve it!**
+[Open an issue](https://github.com/the-adi-g/vesync-garmin-sync/issues/new) with an idea,
+a problem, or a scale you'd like supported.
+
+## Easy install (Mac)
+
+No coding needed. Have your VeSync and Garmin passwords ready.
+
+1. **[Download the ZIP](https://github.com/the-adi-g/vesync-garmin-sync/archive/refs/heads/main.zip)**
+   and double-click it to unzip it.
+2. Open the new folder and double-click **`Install.command`**.
+3. The first time, your Mac blocks it because it came from the internet. Click **Done**,
+   open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+4. A window opens. Type your VeSync login, then your Garmin login. Nothing shows while you
+   type a password, which is normal.
+5. It lists the weigh-ins it found. Press **Return** to send them.
+
+That's it. It now runs every day at 9:00, or when your Mac next wakes up, and you can
+delete the download.
+
+**To turn it off, update it or log in again**, download it and open `Install.command`
+again.
+
+## Manual install (Mac or Linux)
 
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs
 Python for you. In a terminal:
@@ -17,6 +41,7 @@ Python for you. In a terminal:
 ```sh
 git clone https://github.com/the-adi-g/vesync-garmin-sync.git
 cd vesync-garmin-sync
+uv sync
 uv run vesync-garmin login            # VeSync, then Garmin (2FA works)
 uv run vesync-garmin sync --dry-run   # shows what it would upload
 uv run vesync-garmin sync             # uploads it
@@ -90,9 +115,10 @@ Only yours. `login` asks which person you are.
 `sync --all` uploads everything VeSync returns, which depends on the scale.
 
 **It stopped working.**
-On a Mac you get a notification saying why. If a login expired, run
-`uv run vesync-garmin login` again. Otherwise update with `git pull`, then see what VeSync
-answers with `uv run vesync-garmin -v sync --dry-run`.
+On a Mac you get a notification saying why. Downloading it again and opening
+`Install.command` updates it and logs you in again, which fixes most problems. With the
+manual install, run `git pull` and `uv run vesync-garmin login`. To see what VeSync
+answers, run `uv run vesync-garmin -v sync --dry-run`.
 
 ## Disclaimer
 
