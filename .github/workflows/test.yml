@@ -10,9 +10,11 @@ permissions:
 
 jobs:
   test:
+    timeout-minutes: 10
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest]
         python: ["3.12", "3.14"]
     runs-on: ${{ matrix.os }}
     steps:
@@ -22,3 +24,29 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --locked --python ${{ matrix.python }}
       - run: uv run --no-sync pytest -q
+
+  # Opens the installer the way a new user would, up to the first question.
+  installer:
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            open: ./Install.command
+          - os: windows-latest
+            open: cmd //c Install.bat
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          mkdir "$RUNNER_TEMP/my download"
+          cd "$RUNNER_TEMP/my download"
+          git -C "$GITHUB_WORKSPACE" archive HEAD | tar -x
+          ${{ matrix.open }} < /dev/null 2>&1 | tee "$RUNNER_TEMP/output.txt" || true
+          grep -q "Email:" "$RUNNER_TEMP/output.txt"
