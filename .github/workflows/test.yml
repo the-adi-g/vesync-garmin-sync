@@ -46,7 +46,7 @@ jobs:
           persist-credentials: false
       - run: |
           mkdir "$RUNNER_TEMP/my download"
-          git archive HEAD | tar -x -C "$RUNNER_TEMP/my download"
           cd "$RUNNER_TEMP/my download"
+          git -C "$GITHUB_WORKSPACE" archive HEAD | tar -x
           ${{ matrix.open }} < /dev/null 2>&1 | tee "$RUNNER_TEMP/output.txt" || true
           grep -q "Email:" "$RUNNER_TEMP/output.txt"
