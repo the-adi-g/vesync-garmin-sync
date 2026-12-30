@@ -29,6 +29,7 @@ from pyvesync.utils.errors import (
     VeSyncServerError,
     VeSyncTwoFactorRequiredError,
 )
+from tzlocal import get_localzone_name
 
 from . import schedule, vesync
 from .garmin import GarminAccount, UploadError
@@ -36,11 +37,13 @@ from .readings import Composition, Reading, composition
 from .sync import Delivered, MemberError, Result, select, sync
 
 # Outside the repo, so logins are never committed or synced along with it.
-DATA = (
-    Path.home()
-    / ("Library/Application Support" if sys.platform == "darwin" else ".local/share")
-    / "vesync-garmin"
-)
+if schedule.WINDOWS:
+    DATA = Path(os.environ["LOCALAPPDATA"], "vesync-garmin")
+elif schedule.MAC:
+    DATA = Path.home() / "Library/Application Support/vesync-garmin"
+else:
+    DATA = Path.home() / ".local/share/vesync-garmin"
+INSTALLER = "Install.bat" if schedule.WINDOWS else "Install.command"
 ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 CONFIG = DATA / "config.json"
 VESYNC_TOKEN = DATA / "vesync_token.json"
@@ -73,14 +76,10 @@ def load_env(path: Path = ENV_FILE) -> None:
     """Read the optional .env file. Variables that are already set win."""
     if not path.exists():
         return
-    if path.stat().st_mode & 0o077:
+    # Windows has no such mode bits; there, your user folder is already private.
+    if not schedule.WINDOWS and path.stat().st_mode & 0o077:
         sys.exit(f"Other users can read your passwords. Run: chmod 600 {path}")
     load_dotenv(path, interpolate=False)  # so a $ in a password stays a $
-
-
-def local_zone() -> str:
-    """This Mac's time zone name, such as America/New_York."""
-    return str(Path("/etc/localtime").resolve()).partition("zoneinfo/")[2] or "UTC"
 
 
 def fetch(config: dict) -> list[Reading]:
@@ -92,7 +91,7 @@ def fetch(config: dict) -> list[Reading]:
         raise VeSyncLoginError("No saved VeSync password")
 
     async def run() -> list[Reading]:
-        async with vesync.session(email, password, VESYNC_TOKEN, local_zone()) as api:
+        async with vesync.session(email, password, VESYNC_TOKEN, get_localzone_name()) as api:
             return await vesync.fetch(api)
 
     return asyncio.run(run())
@@ -125,10 +124,10 @@ def cmd_login(args: argparse.Namespace) -> None:
 
 
 def cmd_setup(_: argparse.Namespace) -> None:
-    """Everything in one go, for people who opened Install.command."""
-    if sys.platform != "darwin":
-        sys.exit("setup needs macOS. The README has the steps for Linux.")
-    if schedule.PLIST.exists():
+    """Everything in one go, for people who opened the installer."""
+    if not schedule.SUPPORTED:
+        sys.exit("setup needs a Mac or Windows. The README has the steps for Linux.")
+    if schedule.installed():
         print("The daily sync is already on.")
         if input("Press Return to set it up again, or type off to stop it: ").strip():
             schedule.uninstall()
@@ -141,7 +140,7 @@ def cmd_setup(_: argparse.Namespace) -> None:
     cmd_sync(parser().parse_args(["sync", "--dry-run"]))
     question = "\nSend new weigh-ins to Garmin now, and every day at 09:00? [Y/n] "
     if input(question).strip().lower() not in ("", "y", "yes"):
-        sys.exit("Nothing was sent. Open Install.command again if you change your mind.")
+        sys.exit(f"Nothing was sent. Open {INSTALLER} again if you change your mind.")
     cmd_sync(parser().parse_args(["sync"]))
     cmd_install(parser().parse_args(["install"]))
     print("\nAll done. You can close this window.")
@@ -153,7 +152,7 @@ def login_vesync(config: dict) -> None:
     password = os.getenv("VESYNC_PASSWORD") or getpass("  Password: ")
 
     async def run() -> list[Reading]:
-        async with VeSync(email, password, time_zone=local_zone()) as api:
+        async with VeSync(email, password, time_zone=get_localzone_name()) as api:
             try:
                 await api.login()
             except VeSyncTwoFactorRequiredError as challenge:
@@ -284,9 +283,9 @@ def run_scheduled(args: argparse.Namespace) -> None:
 
 def explain(e: Exception) -> str:
     if isinstance(e, GarminConnectAuthenticationError):
-        return f"Garmin: {e}. Open Install.command to log in again."
+        return f"Garmin: {e}. Open {INSTALLER} to log in again."
     if isinstance(e, VeSyncLoginError):
-        return f"VeSync: {e}. Open Install.command to log in again."
+        return f"VeSync: {e}. Open {INSTALLER} to log in again."
     if isinstance(e, GarminConnectConsentRequiredError):
         return (
             "Garmin needs your consent for uploads. In Garmin Connect, turn on "
@@ -301,10 +300,10 @@ def explain(e: Exception) -> str:
 
 
 def cmd_install(args: argparse.Namespace) -> None:
-    if sys.platform != "darwin":
-        sys.exit("install needs macOS. On Linux, use cron; the README shows how.")
+    if not schedule.SUPPORTED:
+        sys.exit("install needs a Mac or Windows. On Linux, use cron; the README shows how.")
     schedule.install(args.at.hour, args.at.minute, LOG)
-    print(f"Syncing daily at {args.at:%H:%M}, and at login. Log: {LOG}")
+    print(f"Syncing daily at {args.at:%H:%M}. Log: {LOG}")
 
 
 def cmd_uninstall(_: argparse.Namespace) -> None:
@@ -319,7 +318,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("-v", "--verbose", action="store_true", help="show each request")
     sub = p.add_subparsers(required=True)
 
-    setup = sub.add_parser("setup", help="log in, sync and repeat daily (Mac)")
+    setup = sub.add_parser("setup", help="log in, sync and repeat daily")
     setup.set_defaults(run=cmd_setup)
 
     login = sub.add_parser("login", help="log in to VeSync and Garmin")
@@ -353,6 +352,8 @@ def main() -> None:
     os.umask(0o077)
     load_env()
     DATA.mkdir(parents=True, exist_ok=True)
+    if sys.stdout is None:  # Windows runs the daily sync without a console
+        sys.stdout = sys.stderr = LOG.open("a", encoding="utf-8", buffering=1)
     try:
         if getattr(args, "scheduled", False):
             run_scheduled(args)
@@ -361,6 +362,6 @@ def main() -> None:
     except EXPECTED_ERRORS as e:
         sys.exit(explain(e))
     except subprocess.CalledProcessError as e:
-        sys.exit(f"macOS refused to schedule the sync: {e}")
+        sys.exit(f"Couldn't schedule the daily sync: {e}")
     except (KeyboardInterrupt, EOFError):
         sys.exit("\nCancelled.")

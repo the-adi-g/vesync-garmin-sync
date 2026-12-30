@@ -16,6 +16,7 @@ dependencies = [
     "keyring>=25",
     "python-dotenv>=1.1",
     "pyvesync>=3.7.0",
+    "tzlocal>=5.3",
 ]
 
 [project.urls]

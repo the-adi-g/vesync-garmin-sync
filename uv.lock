@@ -1149,6 +1149,18 @@ wheels = [
 ]
 
 [[package]]
+name = "tzlocal"
+version = "5.4.5"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "tzdata", marker = "sys_platform == 'win32'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/d8/89/2bd035df331499589fc92e59375c17c6cea6a500453b2c5f6a6ec9572825/tzlocal-5.4.5.tar.gz", hash = "sha256:ba976898bad27945178c9ca25c222c19e322b30c10342b9f40b46714f70d2d5f", size = 31483, upload-time = "2026-10-22T09:09:26.38Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/7b/c1/9be4e1a8a30db8729a86628073910e56f85aaf8a659e053f376a2e6ea5a8/tzlocal-5.4.5-py3-none-any.whl", hash = "sha256:ecab534f6d65d9deb4c4ea52c121ab6dd5958e9b878e71dcb102578269752454", size = 18215, upload-time = "2026-10-22T09:09:24.447Z" },
+]
+
+[[package]]
 name = "ua-generator"
 version = "2.1.12"
 source = { registry = "https://pypi.org/simple" }
@@ -1175,6 +1187,7 @@ dependencies = [
     { name = "keyring" },
     { name = "python-dotenv" },
     { name = "pyvesync" },
+    { name = "tzlocal" },
 ]
 
 [package.dev-dependencies]
@@ -1188,6 +1201,7 @@ requires-dist = [
     { name = "keyring", specifier = ">=25" },
     { name = "python-dotenv", specifier = ">=1.1" },
     { name = "pyvesync", specifier = ">=3.7.0" },
+    { name = "tzlocal", specifier = ">=5.3" },
 ]
 
 [package.metadata.requires-dev]

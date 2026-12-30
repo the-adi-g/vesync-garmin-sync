@@ -7,33 +7,36 @@
 
 I can't believe Garmin doesn't allow this. Garmin Connect won't import weight from VeSync
 or Apple Health, so I built this. It's free and open source, and copies your weigh-ins
-across from your Mac or a Linux machine. No phone, paid app or third-party server is
+across from your Mac, Windows PC or Linux machine. No phone, paid app or third-party server is
 involved.
 
 **Please suggest changes to improve it!**
 [Open an issue](https://github.com/the-adi-g/vesync-garmin-sync/issues/new) with an idea,
 a problem, or a scale you'd like supported.
 
-## Easy install (Mac)
+## Easy install (Mac and Windows)
 
 No coding needed. Have your VeSync and Garmin passwords ready.
 
 1. **[Download the ZIP](https://github.com/the-adi-g/vesync-garmin-sync/archive/refs/heads/main.zip)**
-   and double-click it to unzip it.
-2. Open the new folder and double-click **`Install.command`**.
-3. The first time, your Mac blocks it because it came from the internet. Click **Done**,
-   open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+   and unzip it. On a Mac, double-click it. On Windows, right-click it and choose
+   **Extract All**.
+2. Open the new folder and double-click **`Install.command`** on a Mac, or **`Install.bat`**
+   on Windows.
+3. Your computer may block it the first time, because it came from the internet.
+   - **Mac:** click **Done**, open **System Settings → Privacy & Security**, scroll down
+     and click **Open Anyway**.
+   - **Windows:** click **More info**, then **Run anyway**.
 4. A window opens. Type your VeSync login, then your Garmin login. Nothing shows while you
    type a password, which is normal.
-5. It lists the weigh-ins it found. Press **Return** to send them.
+5. It lists the weigh-ins it found. Press **Enter** to send them.
 
-That's it. It now runs every day at 9:00, or when your Mac next wakes up, and you can
-delete the download.
+That's it. It now runs every day at 9:00, or soon after your computer is next on, and you
+can delete the download.
 
-**To turn it off, update it or log in again**, download it and open `Install.command`
-again.
+**To turn it off, update it or log in again**, download it and open the same file again.
 
-## Manual install (Mac or Linux)
+## Manual install (Mac, Windows or Linux)
 
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs
 Python for you. In a terminal:
@@ -45,7 +48,7 @@ uv sync
 uv run vesync-garmin login            # VeSync, then Garmin (2FA works)
 uv run vesync-garmin sync --dry-run   # shows what it would upload
 uv run vesync-garmin sync             # uploads it
-uv run vesync-garmin install          # Mac: repeats every day at 09:00
+uv run vesync-garmin install          # Mac and Windows: repeats every day at 09:00
 ```
 
 Use `install --at 07:30` for another time, and `uninstall` to stop.
@@ -83,16 +86,17 @@ Compare a dry run with your app. If they differ, edit `config.json` in the data 
 ## Passwords and privacy
 
 Your logins go only to VeSync and Garmin. The VeSync password is kept in your system
-keychain, and the Garmin password isn't saved. Tokens and settings stay outside this
+keychain (Credential Manager on Windows), and the Garmin password isn't saved. Tokens and settings stay outside this
 folder, readable only by you:
 
 - Mac: `~/Library/Application Support/vesync-garmin/`
+- Windows: `%LOCALAPPDATA%\vesync-garmin\`
 - Linux: `~/.local/share/vesync-garmin/`
 
 **Prefer environment variables, or have no keychain?**
 
 ```sh
-cp .env.example .env && chmod 600 .env
+cp .env.example .env && chmod 600 .env   # Windows: copy .env.example .env
 ```
 
 Fill it in and run `login` as usual. Git ignores `.env`. See [SECURITY.md](SECURITY.md)
@@ -115,8 +119,8 @@ Only yours. `login` asks which person you are.
 `sync --all` uploads everything VeSync returns, which depends on the scale.
 
 **It stopped working.**
-On a Mac you get a notification saying why. Downloading it again and opening
-`Install.command` updates it and logs you in again, which fixes most problems. With the
+On a Mac or Windows you get a notification saying why. Downloading it again and opening the
+installer updates it and logs you in again, which fixes most problems. With the
 manual install, run `git pull` and `uv run vesync-garmin login`. To see what VeSync
 answers, run `uv run vesync-garmin -v sync --dry-run`.
 
