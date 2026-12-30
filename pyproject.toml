@@ -1,0 +1,36 @@
+[project]
+name = "vesync-garmin"
+version = "0.1.0"
+description = "Sync VeSync / Etekcity smart scale weight and body composition to Garmin Connect automatically, every day"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+authors = [{ name = "Aditya Gupta" }]
+keywords = [
+    "vesync", "etekcity", "garmin", "garmin-connect", "smart-scale", "weight",
+    "body-composition", "sync", "apple-health", "esf-551",
+]
+dependencies = [
+    "garminconnect>=0.3.23",
+    "keyring>=25",
+    "python-dotenv>=1.1",
+    "pyvesync>=3.7.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/the-adi-g/vesync-garmin-sync"
+Issues = "https://github.com/the-adi-g/vesync-garmin-sync/issues"
+
+[project.scripts]
+vesync-garmin = "vesync_garmin.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
